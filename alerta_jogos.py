@@ -15,10 +15,9 @@ import os
 
 import requests
 
-API_GIVEAWAYS = (
-    "https://www.gamerpower.com/api/filter"
-    "?platform=steam+epic-games-store+android"
-)
+API_GIVEAWAYS = "https://www.gamerpower.com/api/giveaways"
+# o filtro de plataformas e feito aqui, sobre o texto do campo "platforms"
+PLATAFORMAS = ("steam", "epic games", "android")
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; AlertaJogosBot/1.0)",
     "Accept": "application/json",
@@ -35,6 +34,11 @@ BOAS_VINDAS = (
     "/parar - cancelar os avisos\n\n" + FONTE
 )
 AJUDA = "Comandos:\n/start - receber os avisos\n/ativos - ver os giveaways atuais\n/parar - cancelar\n\n" + FONTE
+
+
+def de_interesse(g):
+    plataformas = str(g.get("platforms", "")).lower()
+    return any(p in plataformas for p in PLATAFORMAS)
 
 
 def buscar_giveaways():
@@ -58,7 +62,7 @@ def buscar_giveaways():
     if not isinstance(dados, list):
         print(f"Formato inesperado: {str(dados)[:200]}")
         return None
-    return dados
+    return [g for g in dados if de_interesse(g)]
 
 
 def formata(g):
