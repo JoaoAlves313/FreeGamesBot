@@ -17,8 +17,12 @@ import requests
 
 API_GIVEAWAYS = (
     "https://www.gamerpower.com/api/filter"
-    "?platform=steam+epic-games-store+android&sort-by=date"
+    "?platform=steam+epic-games-store+android"
 )
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; AlertaJogosBot/1.0)",
+    "Accept": "application/json",
+}
 ARQUIVO = "usuarios.json"
 TOKEN = os.environ["TELEGRAM_TOKEN"]
 API = f"https://api.telegram.org/bot{TOKEN}"
@@ -34,20 +38,27 @@ AJUDA = "Comandos:\n/start - receber os avisos\n/ativos - ver os giveaways atuai
 
 
 def buscar_giveaways():
-    """Faz a unica requisicao da rodada. Devolve lista (pode ser vazia) ou None se falhar."""
+    """Faz a unica requisicao da rodada. Devolve lista (pode ser vazia) ou None se falhar.
+    Os motivos de falha aparecem no log da execucao (aba Actions)."""
     try:
-        r = requests.get(API_GIVEAWAYS, timeout=30)
-    except requests.RequestException:
+        r = requests.get(API_GIVEAWAYS, headers=HEADERS, timeout=30)
+    except requests.RequestException as e:
+        print(f"Erro de rede ao consultar a API: {e}")
         return None
     if r.status_code == 201:  # sem giveaways ativos
         return []
     if r.status_code != 200:
+        print(f"API respondeu {r.status_code}: {r.text[:200]}")
         return None
     try:
         dados = r.json()
     except ValueError:
+        print(f"Resposta nao e JSON: {r.text[:200]}")
         return None
-    return dados if isinstance(dados, list) else None
+    if not isinstance(dados, list):
+        print(f"Formato inesperado: {str(dados)[:200]}")
+        return None
+    return dados
 
 
 def formata(g):
